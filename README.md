@@ -1,75 +1,88 @@
-# React + TypeScript + Vite
+# Калькулятор ЗП представителя Ozon Bank
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Веб-приложение для расчёта заработной платы мобильного представителя банка на основе выполненных целевых действий (ЦД) по различным продуктовым активностям.
 
-Currently, two official plugins are available:
+**Автор:** Майоров Пётр  
+**Научный руководитель:**  
+**ВУЗ:**   
+**Специальность:**   
+**Год:** 2026
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+---
 
-## React Compiler
+## 📱 Описание проекта
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Приложение предназначено для мобильных представителей Ozon Bank и решает следующие задачи:
 
-## Expanding the ESLint configuration
+- Учёт назначенных и проведённых встреч с физическими и юридическими лицами
+- Фиксация результатов встреч по 4 ключевым активностям (Карта, Повышение, НС, РКО)
+- Автоматический расчёт заработка по ставкам за каждое целевое действие
+- Расчёт конверсии (CR%) по физическим и юридическим лицам
+- Формирование отчёта для руководителя в форматах PDF, TXT, CSV, JSON
+- Сохранение данных между сессиями (localStorage)
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+---
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## ✨ Функциональные возможности
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+### Главный экран
+- Ввод плана на день: количество встреч с физ. и юр. лицами
+- Прогресс-бар выполнения плана
+- Отображение CR% (конверсии) по физ. и юр. лицам
+- 4 карточки активностей с суммой заработка
+- Нижняя навигация (таб-бар): Главная / Отчёт / Профиль
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### Экран активности
+- Поле ввода ID встречи (из рабочего приложения банка)
+- Список под-активностей с указанием ставки
+- Ввод количества продаж по каждой под-активности
+- Автоматический подсчёт суммы по встрече
+- При сохранении автоматически уменьшается счётчик назначенных встреч
 
-```
+### Экран отчёта
+- Воронка дня: назначено → успешно → не успешно → CR%
+- Детализация по каждой активности с ID встреч
+- Экспорт в PDF, TXT, CSV, JSON
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+### Экран профиля
+- Статистика месяца (встречи, заработок)
+- История по дням с группировкой
+- Очистка данных
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+---
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## 🛠 Технологии
 
-```
+| Технология | Назначение |
+|------------|-----------|
+| **React 19** | UI-библиотека |
+| **TypeScript** | Типизация |
+| **Vite** | Сборщик проекта |
+| **Ant Design 6** | Компоненты интерфейса |
+| **jsPDF + jspdf-autotable** | Генерация PDF-отчётов |
+| **localStorage** | Хранение данных на клиенте |
+| **Git + GitHub** | Контроль версий |
+
+---
+
+## 📂 Структура проекта
+ozon-calc/
+├── src/
+│ ├── types.ts # Типы данных (Activity, MeetingRecord, DailyPlan)
+│ ├── data/
+│ │ └── activities.ts # Данные активностей и под-активностей
+│ ├── utils/
+│ │ ├── storage.ts # Работа с localStorage
+│ │ └── export.ts # Экспорт отчётов (PDF, TXT, CSV, JSON)
+│ ├── components/
+│ │ ├── HomeScreen.tsx # Главный экран
+│ │ ├── ActivityScreen.tsx# Экран активности
+│ │ ├── ReportScreen.tsx # Экран отчёта
+│ │ └── ProfileScreen.tsx # Экран профиля
+│ ├── App.tsx # Главный компонент
+│ ├── main.tsx # Точка входа
+│ └── index.css # Глобальные стили (тёмная тема)
+├── public/ # Статические файлы
+├── package.json # Зависимости
+├── tsconfig.json # Настройки TypeScript
+└── vite.config.ts # Настройки Vite
