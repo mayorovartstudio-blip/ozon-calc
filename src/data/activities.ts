@@ -1,0 +1,68 @@
+import { Activity } from '../types';
+
+export const ACTIVITIES: Activity[] = [
+  {
+    key: 'card',
+    name: 'Карта',
+    icon: 'CreditCardOutlined',
+    color: '#1890ff',
+    description: 'Дебетовые карты и кросс-продажи',
+    clientType: 'phys',
+    subActivities: [
+      { key: 'insurance', name: 'Страхование', rate: 80 },
+      { key: 'premium', name: 'Премиум', rate: 115 },
+      { key: 'cross_rko', name: 'Кросс РКО', rate: 1724 },
+      { key: 'b2c_login_day', name: 'B2C залогин в день', rate: 184 },
+      { key: 'trv_debit', name: 'TRV дебетовые', rate: 252 },
+      { key: 'cross_bk', name: 'Кросс БК', rate: 115 },
+    ],
+  },
+  {
+    key: 'upgrade',
+    name: 'Повышение',
+    icon: 'RiseOutlined',
+    color: '#52c41a',
+    description: 'Повышение уровня клиента',
+    clientType: 'phys',
+    subActivities: [
+      { key: 'insurance', name: 'Страхование', rate: 80 },
+      { key: 'premium', name: 'Премиум', rate: 115 },
+      { key: 'cross_rko', name: 'Кросс РКО', rate: 1724 },
+      { key: 'b2c_login_day', name: 'B2C залогин в день', rate: 184 },
+      { key: 'trv_debit', name: 'TRV дебетовые', rate: 252 },
+      { key: 'cross_bk', name: 'Кросс БК', rate: 115 },
+      { key: 'cross_bk_ul', name: 'Кросс БК ЮЛ', rate: 115 },
+    ],
+  },
+  {
+    key: 'ns',
+    name: 'НС',
+    icon: 'FundOutlined',
+    color: '#722ed1',
+    description: 'Накопительный счёт',
+    clientType: 'phys',
+    subActivities: [
+      { key: 'insurance', name: 'Страхование', rate: 80 },
+      { key: 'premium', name: 'Премиум', rate: 115 },
+      { key: 'cross_rko', name: 'Кросс РКО', rate: 1724 },
+      { key: 'b2c_login_day', name: 'B2C залогин в день', rate: 184 },
+      { key: 'trv_debit', name: 'TRV дебетовые', rate: 252 },
+      { key: 'cross_bk', name: 'Кросс БК', rate: 115 },
+      { key: 'cross_bk_ul', name: 'Кросс БК ЮЛ', rate: 115 },
+    ],
+  },
+  {
+    key: 'rko',
+    name: 'РКО',
+    icon: 'BankOutlined',
+    color: '#fa8c16',
+    description: 'Расчётно-кассовое обслуживание',
+    clientType: 'jur',
+    subActivities: [
+      { key: 'b2b_login', name: 'B2B логин', rate: 415 },
+      { key: 'activate_bk', name: 'Активация бизнес карты', rate: 415 },
+      { key: 'trv_business', name: 'TRV бизнес карта', rate: 400 },
+      { key: 'cross_bk_ul', name: 'Кросс БК ЮЛ', rate: 115 },
+    ],
+  },
+];
