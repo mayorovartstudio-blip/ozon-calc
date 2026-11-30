@@ -1,7 +1,25 @@
+export type ClientCategory = 'rf' | 'vnzh' | 'no_vnzh';
+
+export const CATEGORY_LABELS: Record<ClientCategory, string> = {
+  rf: 'Гражданин РФ',
+  vnzh: 'Не гр. РФ с ВНЖ',
+  no_vnzh: 'Не гр. РФ без ВНЖ',
+};
+
+export type SubStatus = 'agreed' | 'refused' | 'connected' | null;
+
+export const SUB_STATUS_LABELS: Record<Exclude<SubStatus, null>, string> = {
+  agreed: 'Согласен',
+  refused: 'Отказ',
+  connected: 'Услуга уже подключена',
+};
+
 export interface SubActivity {
   key: string;
   name: string;
   rate: number;
+  connectedRate?: number;
+  subOffers?: SubActivity[];
 }
 
 export interface Activity {
@@ -11,14 +29,17 @@ export interface Activity {
   color: string;
   description: string;
   clientType: 'phys' | 'jur';
+  categories?: Record<ClientCategory, SubActivity[]>;
   subActivities: SubActivity[];
 }
 
 export interface MeetingDetail {
   name: string;
-  count: number;
+  status: SubStatus;
   rate: number;
   amount: number;
+  // Для вложенных под-активностей (КК)
+  subDetails?: MeetingDetail[];
 }
 
 export interface MeetingRecord {
@@ -26,8 +47,11 @@ export interface MeetingRecord {
   meetingId: string;
   activityKey: string;
   activityName: string;
+  clientCategory: ClientCategory | null;
   date: string;
-  counts: Record<string, number>;
+  statuses: Record<string, SubStatus>;
+  // Для вложенных статусов (КК)
+  subStatuses?: Record<string, Record<string, SubStatus>>;
   total: number;
   details: MeetingDetail[];
 }

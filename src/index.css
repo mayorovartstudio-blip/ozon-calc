@@ -1,3 +1,7 @@
+/* ============================================
+   БАЗОВЫЕ СТИЛИ
+   ============================================ */
+
 :root {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.5;
@@ -27,7 +31,10 @@ body {
   background-color: #0f0f23;
 }
 
-/* Скроллбар для тёмной темы */
+/* ============================================
+   СКРОЛЛБАР
+   ============================================ */
+
 ::-webkit-scrollbar {
   width: 6px;
 }
@@ -45,7 +52,10 @@ body {
   background: #5a5a7a;
 }
 
-/* Ant Design overrides для тёмной темы */
+/* ============================================
+   ANT DESIGN — ТЁМНАЯ ТЕМА
+   ============================================ */
+
 .ant-input-number-input {
   background-color: #0f0f23 !important;
   color: #ffffff !important;
@@ -69,19 +79,289 @@ body {
   background-color: #2563eb !important;
 }
 
-.ant-modal-content {
-  background-color: #1e1e3a !important;
-  color: #ffffff !important;
-}
-
-.ant-modal-title {
-  color: #ffffff !important;
-}
-
 .ant-list-item {
   border-color: #3a3a5a !important;
 }
 
 .ant-tag {
   border-radius: 6px !important;
+}
+
+/* Сегментированный переключатель — голубой выбор */
+.ant-segmented-item-selected {
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+.ant-segmented-item-selected .ant-segmented-item-label {
+  color: #ffffff !important;
+}
+
+/* ============================================
+   МОДАЛКА ПЛАНА — ТЁМНАЯ ТЕМА (полная перекраска)
+   ============================================ */
+
+/* Маска */
+body .ant-modal-mask {
+  background-color: rgba(0, 0, 0, 0.75) !important;
+}
+
+/* Обёртка — убираем outline */
+body .ant-modal-wrap {
+  outline: none !important;
+}
+
+/* Сама модалка — убираем padding (это и есть белая рамка!) */
+body .ant-modal {
+  padding: 0 !important;
+  top: 100px !important;
+}
+
+/* Контейнер контента — убираем box-shadow и ставим свой */
+body .ant-modal-content {
+  background: #1e1e3a !important;
+  background-color: #1e1e3a !important;
+  border: 1px solid #3a3a5a !important;
+  box-shadow: 0 0 0 1px #1e1e3a, 0 8px 32px rgba(0, 0, 0, 0.6) !important;
+  border-radius: 12px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Заголовок */
+body .ant-modal-header {
+  background: #1e1e3a !important;
+  background-color: #1e1e3a !important;
+  border-bottom: 1px solid #3a3a5a !important;
+  padding: 12px 16px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+body .ant-modal-title {
+  color: #ffffff !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+}
+
+/* Крестик */
+body .ant-modal-close {
+  top: 10px !important;
+  right: 10px !important;
+  width: 28px !important;
+  height: 28px !important;
+}
+
+body .ant-modal-close-x {
+  color: #a0a0b0 !important;
+  width: 28px !important;
+  height: 28px !important;
+  line-height: 28px !important;
+  font-size: 14px !important;
+}
+
+body .ant-modal-close:hover .ant-modal-close-x {
+  color: #ffffff !important;
+}
+
+/* Тело */
+body .ant-modal-body {
+  background: #1e1e3a !important;
+  background-color: #1e1e3a !important;
+  color: #ffffff !important;
+  padding: 20px 16px !important;
+}
+
+/* Футер */
+body .ant-modal-footer {
+  background: #1e1e3a !important;
+  background-color: #1e1e3a !important;
+  border-top: 1px solid #3a3a5a !important;
+  padding: 12px 16px !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+body .ant-modal-footer .ant-btn-default {
+  background: #0f0f23 !important;
+  background-color: #0f0f23 !important;
+  color: #ffffff !important;
+  border-color: #3a3a5a !important;
+}
+
+body .ant-modal-footer .ant-btn-primary {
+  background: #2563eb !important;
+  background-color: #2563eb !important;
+  border-color: #2563eb !important;
+  color: #ffffff !important;
+}
+
+/* Текст описания */
+body .ant-modal-body .ant-typography,
+body .ant-modal-body p,
+body .ant-modal-body span {
+  color: #a0a0b0 !important;
+}
+
+/* Поле ввода */
+body .ant-modal-body .ant-input-number {
+  width: 120px !important;
+  height: 50px !important;
+  border: 2px solid #5ba3ff !important;
+  border-radius: 8px !important;
+  background: #0f0f23 !important;
+  background-color: #0f0f23 !important;
+  box-shadow: none !important;
+}
+
+body .ant-modal-body .ant-input-number-input {
+  font-size: 28px !important;
+  font-weight: bold !important;
+  color: #5ba3ff !important;
+  text-align: center !important;
+  background: transparent !important;
+  height: 46px !important;
+  line-height: 46px !important;
+  box-shadow: none !important;
+}
+
+body .ant-modal-body .ant-input-number:hover,
+body .ant-modal-body .ant-input-number:focus-within {
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 2px rgba(91, 163, 255, 0.3) !important;
+}
+
+/* Кнопки +1 и -1 */
+body .ant-modal-body .ant-btn-default {
+  background: #0f0f23 !important;
+  background-color: #0f0f23 !important;
+  color: #5ba3ff !important;
+  border-color: #3a3a5a !important;
+}
+
+body .ant-modal-body .ant-btn-default:hover {
+  background: #2563eb !important;
+  background-color: #2563eb !important;
+  color: #ffffff !important;
+  border-color: #2563eb !important;
+}
+
+/* ============================================
+   LED-ТАБЛО
+   ============================================ */
+
+.scoreboard-container {
+  background: linear-gradient(145deg, #0a0a1a, #151530);
+  border: 1px solid #2a2a4a;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+
+.scoreboard-main {
+  text-align: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #2a2a4a;
+  margin-bottom: 12px;
+}
+
+.scoreboard-main .led-value {
+  font-family: 'Courier New', monospace;
+  font-size: 56px;
+  font-weight: bold;
+  color: #5ba3ff;
+  text-shadow: 0 0 10px rgba(91, 163, 255, 0.6), 0 0 20px rgba(91, 163, 255, 0.3);
+  letter-spacing: 4px;
+  line-height: 1;
+}
+
+.scoreboard-main .led-label {
+  color: #a0a0b0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  margin-top: 4px;
+}
+
+.scoreboard-sides {
+  display: flex;
+  gap: 10px;
+}
+
+.scoreboard-side {
+  flex: 1;
+  background: linear-gradient(145deg, #0f0f25, #1a1a35);
+  border: 1px solid #2a2a4a;
+  border-radius: 8px;
+  padding: 12px 8px;
+  text-align: center;
+}
+
+.scoreboard-side .led-value {
+  font-family: 'Courier New', monospace;
+  font-size: 36px;
+  font-weight: bold;
+  color: #5ba3ff;
+  text-shadow: 0 0 8px rgba(91, 163, 255, 0.5), 0 0 16px rgba(91, 163, 255, 0.25);
+  letter-spacing: 2px;
+  line-height: 1;
+}
+
+.scoreboard-side .led-label {
+  color: #a0a0b0;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 4px;
+  margin-bottom: 6px;
+}
+
+.scoreboard-side .led-icon {
+  font-size: 14px;
+  margin-right: 4px;
+}
+
+.led-progress {
+  height: 4px;
+  background: #1a1a35;
+  border-radius: 2px;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.led-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #5ba3ff);
+  border-radius: 2px;
+  box-shadow: 0 0 6px rgba(91, 163, 255, 0.5);
+  transition: width 0.4s ease;
+}
+
+.led-cr {
+  color: #5ba3ff;
+  font-size: 10px;
+  font-family: 'Courier New', monospace;
+  margin-top: 4px;
+}
+
+.led-earned {
+  text-align: center;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #2a2a4a;
+}
+
+.led-earned-value {
+  font-family: 'Courier New', monospace;
+  font-size: 22px;
+  font-weight: bold;
+  color: #52c41a;
+  text-shadow: 0 0 8px rgba(82, 196, 26, 0.5);
+}
+
+.led-earned-label {
+  color: #a0a0b0;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
 }

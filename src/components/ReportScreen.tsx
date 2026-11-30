@@ -1,8 +1,7 @@
-import { Card, Typography, Space, Button, Tag, Empty } from 'antd';
+import { Card, Typography, Button, Tag, Empty } from 'antd';
 import { DownloadOutlined } from '@ant-design/icons';
-import { MeetingRecord, DailyPlan } from '../types';
-import { ACTIVITIES } from '../data/activities';
-import { exportToPDF, exportToTXT, exportToCSV, exportToJSON, formatDate } from '../utils/export';
+import { MeetingRecord, DailyPlan, CATEGORY_LABELS } from '../types';
+import { exportToPDF, exportToTXT, exportToCSV, exportToJSON } from '../utils/export';
 
 const { Title, Text } = Typography;
 
@@ -17,180 +16,213 @@ export default function ReportScreen({ records, plan, onTabChange, currentTab }:
   const todayKey = new Date().toISOString().slice(0, 10);
   const todayRecords = records.filter((r) => r.date.slice(0, 10) === todayKey);
 
-  const stats = ACTIVITIES.map((act) => {
-    const actRecords = todayRecords.filter((r) => r.activityKey === act.key);
-    const total = actRecords.reduce((sum, r) => sum + r.total, 0);
-    return { ...act, records: actRecords, total };
-  });
-
-  const completedPhys = stats.filter((s) => s.clientType === 'phys').reduce((sum, s) => sum + s.records.length, 0);
-  const completedJur = stats.filter((s) => s.clientType === 'jur').reduce((sum, s) => sum + s.records.length, 0);
+  const completedPhys = todayRecords.filter((r) => r.clientCategory !== null).length;
+  const completedJur = todayRecords.filter((r) => r.clientCategory === null).length;
   const assignedPhys = plan?.assignedPhys ?? 0;
   const assignedJur = plan?.assignedJur ?? 0;
   const failedPhys = Math.max(0, assignedPhys - completedPhys);
   const failedJur = Math.max(0, assignedJur - completedJur);
   const crPhys = assignedPhys > 0 ? ((completedPhys / assignedPhys) * 100).toFixed(0) : '0';
   const crJur = assignedJur > 0 ? ((completedJur / assignedJur) * 100).toFixed(0) : '0';
-  const grandTotal = stats.reduce((sum, s) => sum + s.total, 0);
+  const grandTotal = todayRecords.reduce((sum, r) => sum + r.total, 0);
 
   return (
-    <div style={{ padding: 16, maxWidth: 480, margin: '0 auto', paddingBottom: 80 }}>
-      <Card style={{ background: '#1e1e3a', border: 'none', marginBottom: 16 }}>
-        <Title level={3} style={{ margin: 0, color: '#fff', textAlign: 'center' }}>
+    <div style={{ padding: 12, maxWidth: 480, margin: '0 auto', paddingBottom: 70 }}>
+      <Card style={{ background: '#1e1e3a', border: 'none', marginBottom: 10 }} bodyStyle={{ padding: 12 }}>
+        <Title level={4} style={{ margin: 0, color: '#fff', textAlign: 'center', fontSize: 16 }}>
           📊 Отчёт за сегодня
         </Title>
-        <Text style={{ color: '#a0a0b0', display: 'block', textAlign: 'center' }}>
+        <Text style={{ color: '#a0a0b0', display: 'block', textAlign: 'center', fontSize: 11 }}>
           {new Date().toLocaleDateString('ru-RU')}
         </Text>
       </Card>
 
-      <Card style={{ background: '#1e1e3a', border: 'none', marginBottom: 16 }}>
-        <Title level={4} style={{ color: '#fff', margin: '0 0 12px 0' }}>
+      {/* Воронка дня */}
+      <Card style={{ background: '#1e1e3a', border: 'none', marginBottom: 10 }} bodyStyle={{ padding: 12 }}>
+        <Text style={{ color: '#fff', fontSize: 13, fontWeight: 'bold', display: 'block', marginBottom: 8 }}>
           Воронка дня
-        </Title>
-        <Space direction="vertical" style={{ width: '100%' }} size={8}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#a0a0b0' }}>Назначено физ:</Text>
-            <Text style={{ color: '#fff', fontWeight: 'bold' }}>{assignedPhys}</Text>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#a0a0b0' }}>Назначено юр:</Text>
-            <Text style={{ color: '#fff', fontWeight: 'bold' }}>{assignedJur}</Text>
-          </div>
-          <div style={{ borderTop: '1px solid #3a3a5a', margin: '8px 0' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#a0a0b0' }}>Успешных физ:</Text>
-            <Text style={{ color: '#52c41a', fontWeight: 'bold' }}>{completedPhys}</Text>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#a0a0b0' }}>Успешных юр:</Text>
-            <Text style={{ color: '#52c41a', fontWeight: 'bold' }}>{completedJur}</Text>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#a0a0b0' }}>Не успешных физ:</Text>
-            <Text style={{ color: '#ef4444', fontWeight: 'bold' }}>{failedPhys}</Text>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#a0a0b0' }}>Не успешных юр:</Text>
-            <Text style={{ color: '#ef4444', fontWeight: 'bold' }}>{failedJur}</Text>
-          </div>
-          <div style={{ borderTop: '1px solid #3a3a5a', margin: '8px 0' }} />
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#a0a0b0' }}>CR физ:</Text>
-            <Tag color={Number(crPhys) >= 70 ? 'green' : 'red'}>{crPhys}%</Tag>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <Text style={{ color: '#a0a0b0' }}>CR юр:</Text>
-            <Tag color={Number(crJur) >= 70 ? 'green' : 'red'}>{crJur}%</Tag>
-          </div>
-          <div style={{ borderTop: '1px solid #3a3a5a', margin: '8px 0', paddingTop: 12, textAlign: 'center' }}>
-            <Text style={{ color: '#a0a0b0', fontSize: 14 }}>Заработано:</Text>
-            <div>
-              <Text style={{ color: '#52c41a', fontSize: 28, fontWeight: 'bold' }}>
-                {grandTotal.toLocaleString('ru-RU')} ₽
-              </Text>
-            </div>
-          </div>
-        </Space>
-      </Card>
+        </Text>
 
-      {stats.map((s) => (
-        <Card
-          key={s.key}
-          style={{ background: '#1e1e3a', border: 'none', marginBottom: 12, borderLeft: `4px solid ${s.color}` }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <Text style={{ color: '#fff', fontSize: 16, fontWeight: 'bold' }}>{s.name}</Text>
-            <Tag color={s.clientType === 'phys' ? 'blue' : 'orange'}>
-              {s.clientType === 'phys' ? 'Физ' : 'Юр'}
-            </Tag>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+          <Text style={{ color: '#a0a0b0', fontSize: 12 }}>Назначено:</Text>
+          <Text style={{ color: '#fff', fontSize: 12, fontWeight: 'bold' }}>
+            {assignedPhys} физ / {assignedJur} юр
+          </Text>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+          <Text style={{ color: '#a0a0b0', fontSize: 12 }}>Успешно:</Text>
+          <Text style={{ color: '#52c41a', fontSize: 12, fontWeight: 'bold' }}>
+            {completedPhys} физ / {completedJur} юр
+          </Text>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+          <Text style={{ color: '#a0a0b0', fontSize: 12 }}>Не успешно:</Text>
+          <Text style={{ color: '#ef4444', fontSize: 12, fontWeight: 'bold' }}>
+            {failedPhys} физ / {failedJur} юр
+          </Text>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+          <Text style={{ color: '#a0a0b0', fontSize: 12 }}>CR:</Text>
+          <div>
+            <Tag color={Number(crPhys) >= 70 ? 'green' : 'red'} style={{ marginRight: 4 }}>физ {crPhys}%</Tag>
+            <Tag color={Number(crJur) >= 70 ? 'green' : 'red'}>юр {crJur}%</Tag>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
-            <Text style={{ color: '#a0a0b0' }}>Встреч: {s.records.length}</Text>
-            <Text style={{ color: s.color, fontWeight: 'bold' }}>
-              {s.total.toLocaleString('ru-RU')} ₽
+        </div>
+        <div style={{ borderTop: '1px solid #3a3a5a', paddingTop: 8, marginTop: 8, textAlign: 'center' }}>
+          <Text style={{ color: '#a0a0b0', fontSize: 11 }}>Заработано:</Text>
+          <div>
+            <Text style={{ color: '#52c41a', fontSize: 22, fontWeight: 'bold' }}>
+              {grandTotal.toLocaleString('ru-RU')} ₽
             </Text>
           </div>
-          {s.records.length === 0 ? (
-            <Text style={{ color: '#a0a0b0', fontSize: 12 }}>Нет встреч</Text>
-          ) : (
-            s.records.map((rec) => (
+        </div>
+      </Card>
+
+      {/* Список встреч с новой структурой */}
+      <Card style={{ background: '#1e1e3a', border: 'none', marginBottom: 10 }} bodyStyle={{ padding: 12 }}>
+        <Text style={{ color: '#fff', fontSize: 13, fontWeight: 'bold', display: 'block', marginBottom: 8 }}>
+          Встречи ({todayRecords.length})
+        </Text>
+
+        {todayRecords.length === 0 ? (
+          <Empty description="Нет встреч сегодня" image={Empty.PRESENTED_IMAGE_SIMPLE} />
+        ) : (
+          todayRecords.map((rec) => {
+            const catLabel = rec.clientCategory ? CATEGORY_LABELS[rec.clientCategory] : 'Юр';
+            return (
               <div
                 key={rec.id}
                 style={{
                   background: '#0f0f23',
-                  padding: 8,
                   borderRadius: 8,
+                  padding: 10,
                   marginBottom: 6,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <Text style={{ color: '#fff', fontSize: 12 }}>
-                    ID: {rec.meetingId || '—'}
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <Text style={{ color: '#fff', fontSize: 13, fontWeight: 'bold' }}>
+                    {rec.activityName}
                   </Text>
-                  <Text style={{ color: '#a0a0b0', fontSize: 12 }}>
-                    {formatDate(rec.date).split(',')[1]?.trim() || ''}
+                  <Text style={{ color: '#52c41a', fontSize: 13, fontWeight: 'bold' }}>
+                    {rec.total.toLocaleString('ru-RU')} ₽
                   </Text>
                 </div>
+
+                <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+                  <Tag style={{ fontSize: 10, padding: '0 6px', background: '#1a3a5a', color: '#5ba3ff', border: 'none' }}>
+                    {catLabel}
+                  </Tag>
+                  {rec.meetingId && (
+                    <Tag style={{ fontSize: 10, padding: '0 6px', background: '#3a3a5a', color: '#a0a0b0', border: 'none' }}>
+                      ID: {rec.meetingId}
+                    </Tag>
+                  )}
+                  <Text style={{ color: '#a0a0b0', fontSize: 10, alignSelf: 'center' }}>
+                    {new Date(rec.date).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                  </Text>
+                </div>
+
+                {/* Детали с новой структурой (status вместо count) */}
                 {rec.details.map((d, i) => (
-                  <div key={i} style={{ color: '#a0a0b0', fontSize: 12 }}>
-                    • {d.name}: {d.count} × {d.rate} ₽ = {d.amount.toLocaleString('ru-RU')} ₽
+                  <div
+                    key={i}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      fontSize: 11,
+                      padding: '2px 0',
+                    }}
+                  >
+                    <Text style={{ color: d.status === 'agreed' ? '#52c41a' : d.status === 'refused' ? '#ef4444' : '#8b5cf6' }}>
+                      {d.status === 'agreed' ? '✓' : d.status === 'refused' ? '✗' : '—'} {d.name}
+                    </Text>
+                    <Text style={{ color: d.amount > 0 ? '#52c41a' : '#a0a0b0' }}>
+                      {d.amount > 0 ? `${d.amount.toLocaleString('ru-RU')} ₽` : '0 ₽'}
+                    </Text>
                   </div>
                 ))}
-              </div>
-            ))
-          )}
-        </Card>
-      ))}
 
-      <Card style={{ background: '#1e1e3a', border: 'none' }}>
-        <Title level={4} style={{ color: '#fff', margin: '0 0 12px 0' }}>
+                {/* Под-под-активности КК */}
+                {rec.details.some((d) => d.subDetails && d.subDetails.length > 0) && (
+                  <div style={{ marginTop: 4, paddingLeft: 8, borderLeft: '2px solid #1890ff' }}>
+                    {rec.details
+                      .filter((d) => d.subDetails && d.subDetails.length > 0)
+                      .map((d, i) => (
+                        <div key={i}>
+                          {d.subDetails!.map((sd, j) => (
+                            <div
+                              key={j}
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                fontSize: 10,
+                                padding: '1px 0',
+                              }}
+                            >
+                              <Text style={{ color: sd.status === 'agreed' ? '#52c41a' : sd.status === 'refused' ? '#ef4444' : '#8b5cf6' }}>
+                                {sd.status === 'agreed' ? '✓' : sd.status === 'refused' ? '✗' : '—'} {sd.name}
+                              </Text>
+                              <Text style={{ color: sd.amount > 0 ? '#52c41a' : '#a0a0b0' }}>
+                                {sd.amount > 0 ? `${sd.amount.toLocaleString('ru-RU')} ₽` : '0 ₽'}
+                              </Text>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+      </Card>
+
+      {/* Экспорт */}
+      <Card style={{ background: '#1e1e3a', border: 'none' }} bodyStyle={{ padding: 12 }}>
+        <Text style={{ color: '#fff', fontSize: 13, fontWeight: 'bold', display: 'block', marginBottom: 8 }}>
           Экспорт отчёта
-        </Title>
-        <Space direction="vertical" style={{ width: '100%' }} size={8}>
+        </Text>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           <Button
             block
-            size="large"
             icon={<DownloadOutlined />}
             onClick={() => exportToPDF(records, plan)}
             disabled={todayRecords.length === 0}
-            style={{ background: '#2563eb', color: '#fff', border: 'none', height: 48 }}
+            style={{ background: '#2563eb', color: '#fff', border: 'none', height: 40 }}
           >
-            Скачать PDF
+            PDF
           </Button>
           <Button
             block
-            size="large"
             icon={<DownloadOutlined />}
             onClick={() => exportToTXT(records, plan)}
             disabled={todayRecords.length === 0}
-            style={{ background: '#1e1e3a', color: '#fff', border: '1px solid #3a3a5a', height: 48 }}
+            style={{ background: '#1e1e3a', color: '#fff', border: '1px solid #3a3a5a', height: 40 }}
           >
-            Скачать TXT
+            TXT
           </Button>
           <Button
             block
-            size="large"
             icon={<DownloadOutlined />}
             onClick={() => exportToCSV(records, plan)}
             disabled={todayRecords.length === 0}
-            style={{ background: '#1e1e3a', color: '#fff', border: '1px solid #3a3a5a', height: 48 }}
+            style={{ background: '#1e1e3a', color: '#fff', border: '1px solid #3a3a5a', height: 40 }}
           >
-            Скачать CSV (Excel)
+            CSV
           </Button>
           <Button
             block
-            size="large"
             icon={<DownloadOutlined />}
             onClick={() => exportToJSON(records, plan)}
             disabled={todayRecords.length === 0}
-            style={{ background: '#1e1e3a', color: '#fff', border: '1px solid #3a3a5a', height: 48 }}
+            style={{ background: '#1e1e3a', color: '#fff', border: '1px solid #3a3a5a', height: 40 }}
           >
-            Скачать JSON
+            JSON
           </Button>
-        </Space>
+        </div>
       </Card>
 
+      {/* Таб-бар */}
       <div
         style={{
           position: 'fixed',
@@ -201,17 +233,26 @@ export default function ReportScreen({ records, plan, onTabChange, currentTab }:
           borderTop: '1px solid #3a3a5a',
           display: 'flex',
           justifyContent: 'space-around',
-          padding: '12px 0',
+          padding: '10px 0',
           zIndex: 100,
         }}
       >
-        <Button type={currentTab === 'home' ? 'primary' : 'text'} onClick={() => onTabChange('home')} style={{ color: currentTab === 'home' ? '#fff' : '#a0a0b0' }}>
+        <Button
+          onClick={() => onTabChange('home')}
+          style={{ color: currentTab === 'home' ? '#2563eb' : '#a0a0b0', background: 'transparent', border: 'none' }}
+        >
           🏠 Главная
         </Button>
-        <Button type={currentTab === 'report' ? 'primary' : 'text'} onClick={() => onTabChange('report')} style={{ color: currentTab === 'report' ? '#fff' : '#a0a0b0' }}>
+        <Button
+          onClick={() => onTabChange('report')}
+          style={{ color: currentTab === 'report' ? '#2563eb' : '#a0a0b0', background: 'transparent', border: 'none' }}
+        >
           📊 Отчёт
         </Button>
-        <Button type={currentTab === 'profile' ? 'primary' : 'text'} onClick={() => onTabChange('profile')} style={{ color: currentTab === 'profile' ? '#fff' : '#a0a0b0' }}>
+        <Button
+          onClick={() => onTabChange('profile')}
+          style={{ color: currentTab === 'profile' ? '#2563eb' : '#a0a0b0', background: 'transparent', border: 'none' }}
+        >
           👤 Профиль
         </Button>
       </div>
