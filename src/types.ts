@@ -38,7 +38,6 @@ export interface MeetingDetail {
   status: SubStatus;
   rate: number;
   amount: number;
-  // Для вложенных под-активностей (КК)
   subDetails?: MeetingDetail[];
 }
 
@@ -50,16 +49,22 @@ export interface MeetingRecord {
   clientCategory: ClientCategory | null;
   date: string;
   statuses: Record<string, SubStatus>;
-  // Для вложенных статусов (КК)
   subStatuses?: Record<string, Record<string, SubStatus>>;
   total: number;
   details: MeetingDetail[];
+  // Для расчёта километров
+  address?: string;
+  legKm?: number;
 }
 
 export interface DailyPlan {
   date: string;
   assignedPhys: number;
   assignedJur: number;
+  // Новые поля с стартовой страницы
+  calledCount: number;
+  readyCount: number;
+  startAddress: string;
 }
 
-export type Screen = 'home' | 'activity' | 'report' | 'profile';
+export type Screen = 'start' | 'home' | 'activity' | 'report' | 'profile';

@@ -12,7 +12,9 @@ import {
 } from '@ant-design/icons';
 import { Activity, MeetingRecord, ClientCategory, SubStatus, SubActivity } from '../types';
 
+
 const { Title, Text } = Typography;
+
 
 interface ActivityScreenProps {
   activity: Activity;
@@ -20,14 +22,17 @@ interface ActivityScreenProps {
   onBack: () => void;
 }
 
+
 export default function ActivityScreen({ activity, onSaveRecord, onBack }: ActivityScreenProps) {
   const [meetingId, setMeetingId] = useState('');
+  const [address, setAddress] = useState('');
   const [clientCategory, setClientCategory] = useState<ClientCategory>('rf');
   const [statuses, setStatuses] = useState<Record<string, SubStatus>>({});
   const [subStatuses, setSubStatuses] = useState<Record<string, Record<string, SubStatus>>>({});
   const [expandedOffer, setExpandedOffer] = useState<string | null>(null);
   const [expandedKK, setExpandedKK] = useState<Record<string, boolean>>({});
   const [expandedKKSub, setExpandedKKSub] = useState<string | null>(null);
+
 
   const currentSubActivities = useMemo(() => {
     if (activity.clientType === 'jur' || !activity.categories) {
@@ -36,6 +41,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     return activity.categories[clientCategory] || [];
   }, [activity, clientCategory]);
 
+
   const handleCategoryChange = (value: string) => {
     setClientCategory(value as ClientCategory);
     setStatuses({});
@@ -43,11 +49,14 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     setExpandedOffer(null);
     setExpandedKK({});
     setExpandedKKSub(null);
+    setAddress('');
   };
+
 
   const handleStatusChange = (key: string, status: SubStatus, subOffers?: SubActivity[]) => {
     setStatuses({ ...statuses, [key]: status });
     setExpandedOffer(null);
+
 
     if (subOffers && subOffers.length > 0) {
       if (status === 'agreed') {
@@ -61,6 +70,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     }
   };
 
+
   const handleSubStatusChange = (parentKey: string, subKey: string, status: SubStatus) => {
     const parentSub = subStatuses[parentKey] || {};
     setSubStatuses({
@@ -69,6 +79,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     });
     setExpandedKKSub(null);
   };
+
 
   const total = currentSubActivities.reduce((sum, sa) => {
     const status = statuses[sa.key];
@@ -87,6 +98,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     return sum;
   }, 0);
 
+
   const hasDecision = Object.entries(statuses).some(([key, s]) => {
     if (s === 'agreed' || s === 'refused') return true;
     if (s === 'connected') {
@@ -96,11 +108,13 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     return false;
   });
 
+
   const handleSave = () => {
     if (!hasDecision) {
       message.warning('Выберите хотя бы один статус (Согласен или Отказ)');
       return;
     }
+
 
     const details = currentSubActivities
       .filter((sa) => statuses[sa.key] && (statuses[sa.key] !== 'connected' || sa.connectedRate))
@@ -111,6 +125,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
           rate: sa.rate,
           amount: 0,
         };
+
 
         if (sa.subOffers && sa.subOffers.length > 0 && statuses[sa.key] === 'agreed') {
           const subSt = subStatuses[sa.key] || {};
@@ -129,8 +144,10 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
           detail.amount = sa.connectedRate;
         }
 
+
         return detail;
       });
+
 
     const newRecord: MeetingRecord = {
       id: Date.now().toString(),
@@ -143,12 +160,15 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
       subStatuses: Object.keys(subStatuses).length > 0 ? { ...subStatuses } : undefined,
       total,
       details,
+      address: address.trim() || undefined,
     };
+
 
     onSaveRecord(newRecord);
     message.success(`✅ Встреча ${meetingId || 'без ID'} сохранена!`);
     onBack();
   };
+
 
   // Цвет карточки в зависимости от статуса
   const getCardColor = (status: SubStatus) => {
@@ -158,12 +178,14 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     return '#1e1e3a'; // обычный
   };
 
+
   const getBorderColor = (status: SubStatus) => {
     if (status === 'agreed') return '#52c41a';
     if (status === 'refused') return '#ef4444';
     if (status === 'connected') return '#8b5cf6';
     return 'transparent';
   };
+
 
   const getStatusLabel = (status: SubStatus) => {
     if (status === 'agreed') return '✓ Согласен';
@@ -172,11 +194,14 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     return null;
   };
 
+
   const renderSubOffers = (parentSa: SubActivity) => {
     if (!parentSa.subOffers || parentSa.subOffers.length === 0) return null;
     if (!expandedKK[parentSa.key]) return null;
 
+
     const parentSubSt = subStatuses[parentSa.key] || {};
+
 
     return (
       <div style={{ marginTop: 10, paddingLeft: 8, borderLeft: `2px solid ${activity.color}` }}>
@@ -186,6 +211,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
         {parentSa.subOffers.map((sub) => {
           const subStatus = parentSubSt[sub.key] || null;
           const isExpanded = expandedKKSub === sub.key;
+
 
           return (
             <div
@@ -209,6 +235,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
                 </Tag>
               </div>
 
+
               {subStatus && (
                 <div style={{ marginTop: 6 }}>
                   <Text style={{ color: subStatus === 'agreed' ? '#52c41a' : subStatus === 'refused' ? '#ef4444' : '#8b5cf6', fontSize: 12 }}>
@@ -216,6 +243,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
                   </Text>
                 </div>
               )}
+
 
               {isExpanded && !subStatus && (
                 <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>
@@ -252,6 +280,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     );
   };
 
+
   return (
     <div style={{ padding: 12, maxWidth: 480, margin: '0 auto', paddingBottom: 80 }}>
       <Button
@@ -261,6 +290,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
       >
         ← Назад
       </Button>
+
 
       {/* Единая карточка */}
       <Card style={{ background: '#1e1e3a', border: 'none', marginBottom: 12 }} bodyStyle={{ padding: 12 }}>
@@ -273,6 +303,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
             <Text style={{ color: '#a0a0b0', fontSize: 10 }}>{activity.description}</Text>
           </div>
         </div>
+
 
         {activity.clientType === 'phys' && activity.categories && (
           <div style={{ marginBottom: 8 }}>
@@ -291,19 +322,36 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
           </div>
         )}
 
-        <Input
-          value={meetingId}
-          onChange={(e) => { if (e.target.value.length <= 20) setMeetingId(e.target.value); }}
-          placeholder="ID встречи (необязательно)"
-          maxLength={20}
-          style={{
-            height: 32, fontSize: 12,
-            background: '#0f0f23', color: '#fff',
-            border: '1px solid #3a3a5a', borderRadius: 6,
-          }}
-          prefix={<span style={{ color: '#a0a0b0', fontSize: 11, marginRight: 4 }}>🆔</span>}
-        />
+
+        {/* Поля ID и адреса */}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <Input
+            value={meetingId}
+            onChange={(e) => { if (e.target.value.length <= 20) setMeetingId(e.target.value); }}
+            placeholder="ID встречи"
+            maxLength={20}
+            style={{
+              width: 140,
+              height: 32, fontSize: 12,
+              background: '#0f0f23', color: '#fff',
+              border: '1px solid #3a3a5a', borderRadius: 6,
+            }}
+            prefix={<span style={{ color: '#a0a0b0', fontSize: 11, marginRight: 4 }}>🆔</span>}
+          />
+          <Input
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            placeholder="📍 Адрес встречи"
+            style={{
+              flex: 1,
+              height: 32, fontSize: 12,
+              background: '#0f0f23', color: '#fff',
+              border: '1px solid #3a3a5a', borderRadius: 6,
+            }}
+          />
+        </div>
       </Card>
+
 
       {/* Заголовок под-активностей */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -315,11 +363,13 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
         )}
       </div>
 
+
       {/* Список под-активностей */}
       {currentSubActivities.map((sa) => {
         const currentStatus = statuses[sa.key] || null;
         const hasSubOffers = sa.subOffers && sa.subOffers.length > 0;
         const isExpanded = expandedOffer === sa.key;
+
 
         return (
           <div key={sa.key} style={{ marginBottom: 6 }}>
@@ -345,6 +395,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
                 )}
               </div>
 
+
               {/* Если статус выбран — показываем его */}
               {currentStatus && (
                 <div style={{ marginTop: 6 }}>
@@ -356,6 +407,7 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
                   </Text>
                 </div>
               )}
+
 
               {/* Если раскрыто и статус не выбран — показываем кнопки */}
               {isExpanded && !currentStatus && (
@@ -385,10 +437,12 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
               )}
             </div>
 
+
             {hasSubOffers && renderSubOffers(sa)}
           </div>
         );
       })}
+
 
       <Button
         type="primary"
