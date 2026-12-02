@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Button } from 'antd';
-import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, ArrowRightOutlined, LogoutOutlined } from '@ant-design/icons';
 import { Activity, MeetingRecord, DailyPlan, Screen } from './types';
 import { ACTIVITIES } from './data/activities';
 import { loadRecords, saveRecords, loadPlan, savePlan, getTodayKey } from './utils/storage';
@@ -9,6 +9,7 @@ import HomeScreen from './components/HomeScreen';
 import ActivityScreen from './components/ActivityScreen';
 import ReportScreen from './components/ReportScreen';
 import HistoryScreen from './components/HistoryScreen';
+import LoginScreen from './components/LoginScreen';
 
 function App() {
   const [screen, setScreen] = useState<Screen>('home');
@@ -17,6 +18,15 @@ function App() {
   const [records, setRecords] = useState<MeetingRecord[]>(loadRecords());
   const [plan, setPlan] = useState<DailyPlan | null>(loadPlan());
   const [showStartScreen, setShowStartScreen] = useState(!plan);
+
+  // Авторизация
+  const [currentUser, setCurrentUser] = useState<any>(() => {
+    const saved = localStorage.getItem('user');
+    return saved ? JSON.parse(saved) : null;
+  });
+  const [token, setToken] = useState<string | null>(() => {
+    return localStorage.getItem('token');
+  });
 
   useEffect(() => {
     saveRecords(records);
@@ -33,6 +43,21 @@ function App() {
       setShowStartScreen(true);
     }
   }, []);
+
+  const handleLogin = (newToken: string, user: any) => {
+    setToken(newToken);
+    setCurrentUser(user);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setToken(null);
+    setCurrentUser(null);
+    setRecords([]);
+    setPlan(null);
+    setShowStartScreen(true);
+  };
 
   const handleActivityClick = (activity: Activity) => {
     setCurrentActivity(activity);
@@ -81,6 +106,15 @@ function App() {
     setCurrentActivity(null);
   };
 
+  // 🔐 Если нет токена — показываем экран входа
+  if (!token || !currentUser) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#0f0f23' }}>
+        <LoginScreen onLogin={handleLogin} />
+      </div>
+    );
+  }
+
   const arrowBtnStyle = {
     background: 'transparent',
     color: '#a0a0b0',
@@ -115,6 +149,13 @@ function App() {
 
       <div style={{ flex: 1 }} />
 
+      {/* ✅ Исправлено: <Text> → <span> */}
+      <span style={{ color: '#a0a0b0', fontSize: 12 }}>
+        👤 {currentUser.full_name}
+      </span>
+
+      <div style={{ flex: 1 }} />
+
       <Button
         onClick={goToHomeScreen}
         style={{
@@ -125,6 +166,17 @@ function App() {
         На главную
         <ArrowRightOutlined style={{ marginLeft: 4 }} />
       </Button>
+
+      <Button
+        icon={<LogoutOutlined />}
+        onClick={handleLogout}
+        style={{
+          ...arrowBtnStyle,
+          color: '#ef4444',
+          padding: '0 0 0 12px',
+        }}
+        title="Выйти"
+      />
     </div>
   );
 

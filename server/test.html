@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Тест API Ozon Calc</title>
+  <style>
+    body { font-family: Arial; max-width: 500px; margin: 40px auto; padding: 20px; background: #0f0f23; color: #fff; }
+    h2 { color: #2563eb; }
+    input { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: 1px solid #3a3a5a; background: #1e1e3a; color: #fff; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; margin-top: 10px; }
+    button:hover { background: #1e40af; }
+    .result { background: #1e1e3a; padding: 12px; border-radius: 6px; margin-top: 12px; white-space: pre-wrap; font-size: 13px; border: 1px solid #3a3a5a; min-height: 60px; }
+    .section { margin-bottom: 24px; padding: 16px; background: #1a1a35; border-radius: 10px; }
+  </style>
+</head>
+<body>
+  <h1>🧪 Тест API Ozon Calc</h1>
+
+  <!-- РЕГИСТРАЦИЯ -->
+  <div class="section">
+    <h2>📝 Регистрация</h2>
+    <input id="reg_name" placeholder="Имя (Майоров Пётр)" value="Майоров Пётр">
+    <input id="reg_email" placeholder="Email" value="petr@example.com">
+    <input id="reg_pass" type="password" placeholder="Пароль" value="test123">
+    <button onclick="register()">Зарегистрироваться</button>
+    <div class="result" id="reg_result">Результат появится здесь...</div>
+  </div>
+
+  <!-- ВХОД -->
+  <div class="section">
+    <h2>🔐 Вход</h2>
+    <input id="log_email" placeholder="Email" value="petr@example.com">
+    <input id="log_pass" type="password" placeholder="Пароль" value="test123">
+    <button onclick="login()">Войти</button>
+    <div class="result" id="log_result">Результат появится здесь...</div>
+  </div>
+
+  <!-- ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ -->
+  <div class="section">
+    <h2>👤 Текущий пользователь</h2>
+    <button onclick="getMe()">Получить /auth/me</button>
+    <div class="result" id="me_result">Результат появится здесь...</div>
+  </div>
+
+  <script>
+    let token = '';
+    const API = 'http://localhost:3001';
+
+    async function register() {
+      try {
+        const res = await fetch(API + '/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            full_name: document.getElementById('reg_name').value,
+            email: document.getElementById('reg_email').value,
+            password: document.getElementById('reg_pass').value,
+          }),
+        });
+        const data = await res.json();
+        document.getElementById('reg_result').textContent = JSON.stringify(data, null, 2);
+        if (data.token) {
+          token = data.token;
+          alert('✅ Регистрация успешна! Токен сохранён.');
+        }
+      } catch (e) {
+        document.getElementById('reg_result').textContent = 'Ошибка: ' + e.message;
+      }
+    }
+
+    async function login() {
+      try {
+        const res = await fetch(API + '/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('log_email').value,
+            password: document.getElementById('log_pass').value,
+          }),
+        });
+        const data = await res.json();
+        document.getElementById('log_result').textContent = JSON.stringify(data, null, 2);
+        if (data.token) {
+          token = data.token;
+          alert('✅ Вход успешен! Токен сохранён.');
+        }
+      } catch (e) {
+        document.getElementById('log_result').textContent = 'Ошибка: ' + e.message;
+      }
+    }
+
+    async function getMe() {
+      if (!token) {
+        document.getElementById('me_result').textContent = '❌ Сначала зарегистрируйся или войди';
+        return;
+      }
+      try {
+        const res = await fetch(API + '/auth/me', {
+          headers: { 'Authorization': 'Bearer ' + token },
+        });
+        const data = await res.json();
+        document.getElementById('me_result').textContent = JSON.stringify(data, null, 2);
+      } catch (e) {
+        document.getElementById('me_result').textContent = 'Ошибка: ' + e.message;
+      }
+    }
+  </script>
+</body>
+</html>
