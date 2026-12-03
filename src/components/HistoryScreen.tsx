@@ -22,6 +22,20 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   FundOutlined: <FundOutlined />,
 };
 
+// 🔧 Вспомогательная функция: локальная дата в формате YYYY-MM-DD
+function toLocalDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+// 🔧 Извлекаем локальную дату из строки (ISO или любой формат)
+function recordDateKey(dateStr: string): string {
+  const d = new Date(dateStr);
+  return toLocalDateKey(d);
+}
+
 interface HistoryScreenProps {
   records: MeetingRecord[];
   plan: DailyPlan | null;
@@ -68,9 +82,10 @@ export default function HistoryScreen({
     'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
   ];
 
+  // 🔧 Исправлено: используем локальную дату вместо toISOString()
   const getRecordsForDate = (date: Date) => {
-    const dateKey = date.toISOString().slice(0, 10);
-    return records.filter((r) => r.date.slice(0, 10) === dateKey);
+    const dateKey = toLocalDateKey(date);
+    return records.filter((r) => recordDateKey(r.date) === dateKey);
   };
 
   const handlePrevWeek = () => {
@@ -151,7 +166,8 @@ export default function HistoryScreen({
           {weekDays.map((day, idx) => {
             const dayRecords = getRecordsForDate(day);
             const isToday = day.toDateString() === today.toDateString();
-            const dateKey = day.toISOString().slice(0, 10);
+            // 🔧 Исправлено: локальная дата вместо toISOString()
+            const dateKey = toLocalDateKey(day);
             const isExpanded = expandedDay === dateKey;
             const dayTotal = dayRecords.reduce((sum, r) => sum + r.total, 0);
 

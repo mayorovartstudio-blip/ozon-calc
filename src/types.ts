@@ -67,4 +67,4 @@ export interface DailyPlan {
   startAddress: string;
 }
 
-export type Screen = 'start' | 'home' | 'activity' | 'report' | 'profile';
+export type Screen = 'home' | 'activity' | 'report' | 'profile' | 'leader' | 'admin';

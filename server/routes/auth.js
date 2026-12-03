@@ -6,21 +6,64 @@ const pool = require('../db');
 const router = express.Router();
 
 // ============================================
+// MIDDLEWARE: проверка токена
+// ============================================
+const requireAuth = async (req, res, next) => {
+  try {
+    const token = req.headers.authorization?.replace('Bearer ', '');
+    if (!token) {
+      return res.status(401).json({ error: 'Требуется авторизация' });
+    }
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.userId = decoded.id;
+    req.userRoleId = decoded.role_id;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'Невалидный токен' });
+  }
+};
+
+// ============================================
+// MIDDLEWARE: проверка роли
+// ============================================
+const requireRole = (...roleNames) => {
+  return async (req, res, next) => {
+    try {
+      const result = await pool.query(
+        `SELECT r.name FROM users u
+         JOIN roles r ON u.role_id = r.id
+         WHERE u.id = $1`,
+        [req.userId]
+      );
+      if (result.rows.length === 0) {
+        return res.status(403).json({ error: 'Пользователь не найден' });
+      }
+      if (!roleNames.includes(result.rows[0].name)) {
+        return res.status(403).json({ error: 'Недостаточно прав' });
+      }
+      req.userRoleName = result.rows[0].name;
+      next();
+    } catch (err) {
+      console.error('❌ Ошибка проверки роли:', err.message);
+      return res.status(500).json({ error: 'Ошибка сервера' });
+    }
+  };
+};
+
+// ============================================
 // РЕГИСТРАЦИЯ
 // ============================================
 router.post('/register', async (req, res) => {
   try {
     const { full_name, email, password } = req.body;
 
-    // Валидация
     if (!full_name || !email || !password) {
-      return res.status(400).json({ error: 'Заполните все поля: имя, email, пароль' });
+      return res.status(400).json({ error: 'Заполните все поля' });
     }
     if (password.length < 6) {
-      return res.status(400).json({ error: 'Пароль должен быть минимум 6 символов' });
+      return res.status(400).json({ error: 'Пароль минимум 6 символов' });
     }
 
-    // Проверяем, есть ли уже такой email
     const existing = await pool.query(
       'SELECT id FROM users WHERE email = $1',
       [email.trim().toLowerCase()]
@@ -29,31 +72,24 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ error: 'Пользователь с таким email уже существует' });
     }
 
-    // Хешируем пароль
     const password_hash = await bcrypt.hash(password, 10);
 
-    // Получаем роль "representative" по умолчанию
     const role = await pool.query(
       "SELECT id FROM roles WHERE name = 'representative'"
     );
 
-    // 🔍 ЛОГИРОВАНИЕ
     console.log('=== ЗАПРОС РОЛЕЙ ===');
     console.log('База:', process.env.DB_NAME);
     console.log('Найдено ролей:', role.rows.length);
-    console.log('Данные:', role.rows);
 
-    // ✅ ПРОВЕРКА: если роль не найдена — понятная ошибка
     if (!role.rows || role.rows.length === 0) {
-      console.error('❌ Роль representative НЕ НАЙДЕНА в базе', process.env.DB_NAME);
-      return res.status(500).json({ 
-        error: 'Роль representative не найдена в БД ' + process.env.DB_NAME 
+      return res.status(500).json({
+        error: 'Роль representative не найдена в БД ' + process.env.DB_NAME,
       });
     }
 
     const role_id = role.rows[0].id;
 
-    // Создаём пользователя
     const result = await pool.query(
       `INSERT INTO users (full_name, email, password_hash, role_id)
        VALUES ($1, $2, $3, $4)
@@ -63,7 +99,6 @@ router.post('/register', async (req, res) => {
 
     const user = result.rows[0];
 
-    // Генерируем JWT
     const token = jwt.sign(
       { id: user.id, role_id: user.role_id },
       process.env.JWT_SECRET,
@@ -149,24 +184,17 @@ router.post('/login', async (req, res) => {
 });
 
 // ============================================
-// ПОЛУЧИТЬ ТЕКУЩЕГО ПОЛЬЗОВАТЕЛЯ
+// ТЕКУЩИЙ ПОЛЬЗОВАТЕЛЬ
 // ============================================
-router.get('/me', async (req, res) => {
+router.get('/me', requireAuth, async (req, res) => {
   try {
-    const token = req.headers.authorization?.replace('Bearer ', '');
-    if (!token) {
-      return res.status(401).json({ error: 'Нет токена' });
-    }
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
     const result = await pool.query(
       `SELECT u.id, u.full_name, u.email, u.role_id,
               r.name as role_name
        FROM users u
        JOIN roles r ON u.role_id = r.id
        WHERE u.id = $1`,
-      [decoded.id]
+      [req.userId]
     );
 
     if (result.rows.length === 0) {
@@ -176,8 +204,13 @@ router.get('/me', async (req, res) => {
     res.json({ success: true, user: result.rows[0] });
   } catch (err) {
     console.error('❌ Ошибка /me:', err.message);
-    res.status(401).json({ error: 'Невалидный токен' });
+    res.status(500).json({ error: 'Ошибка сервера' });
   }
 });
 
+// ============================================
+// ЭКСПОРТ
+// ============================================
 module.exports = router;
+module.exports.requireAuth = requireAuth;
+module.exports.requireRole = requireRole;

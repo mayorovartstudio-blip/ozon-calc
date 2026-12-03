@@ -17,6 +17,13 @@ console.log('DB_NAME:', process.env.DB_NAME);
 // Роуты авторизации
 app.use('/auth', require('./routes/auth'));
 
+// Роуты данных (планы, встречи) — защищены токеном
+app.use('/api', require('./routes/data'));
+// Роуты руководителя — защищены токеном + проверка роли
+app.use('/leader', require('./routes/leader'));
+
+app.use('/admin', require('./routes/admin'));
+
 // Тестовый корневой роут
 app.get('/', (req, res) => {
   res.json({ message: 'Ozon Calc API работает!' });
