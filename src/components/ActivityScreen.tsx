@@ -9,19 +9,17 @@ import {
   CreditCardOutlined,
   DownOutlined,
   UpOutlined,
+  ReloadOutlined,
 } from '@ant-design/icons';
 import { Activity, MeetingRecord, ClientCategory, SubStatus, SubActivity } from '../types';
 
-
 const { Title, Text } = Typography;
-
 
 interface ActivityScreenProps {
   activity: Activity;
   onSaveRecord: (record: MeetingRecord) => void;
   onBack: () => void;
 }
-
 
 export default function ActivityScreen({ activity, onSaveRecord, onBack }: ActivityScreenProps) {
   const [meetingId, setMeetingId] = useState('');
@@ -33,14 +31,12 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
   const [expandedKK, setExpandedKK] = useState<Record<string, boolean>>({});
   const [expandedKKSub, setExpandedKKSub] = useState<string | null>(null);
 
-
   const currentSubActivities = useMemo(() => {
     if (activity.clientType === 'jur' || !activity.categories) {
       return activity.subActivities;
     }
     return activity.categories[clientCategory] || [];
   }, [activity, clientCategory]);
-
 
   const handleCategoryChange = (value: string) => {
     setClientCategory(value as ClientCategory);
@@ -52,11 +48,28 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     setAddress('');
   };
 
+  // Сброс статуса основной под-активности
+  const handleResetStatus = (key: string) => {
+    const newStatuses = { ...statuses };
+    delete newStatuses[key];
+    setStatuses(newStatuses);
+
+    // Также сбрасываем под-офферы, если они есть
+    const sa = currentSubActivities.find((a) => a.key === key);
+    if (sa?.subOffers && sa.subOffers.length > 0) {
+      const newSub = { ...subStatuses };
+      delete newSub[key];
+      setSubStatuses(newSub);
+      setExpandedKK({ ...expandedKK, [key]: false });
+    }
+
+    setExpandedOffer(key); // сразу раскрываем выбор
+    message.info('Выбор сброшен — выберите новый статус');
+  };
 
   const handleStatusChange = (key: string, status: SubStatus, subOffers?: SubActivity[]) => {
     setStatuses({ ...statuses, [key]: status });
     setExpandedOffer(null);
-
 
     if (subOffers && subOffers.length > 0) {
       if (status === 'agreed') {
@@ -70,6 +83,20 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     }
   };
 
+  // Сброс статуса под-оффера КК
+  const handleResetSubStatus = (parentKey: string, subKey: string) => {
+    const newSub = { ...subStatuses };
+    const parentSub = { ...(newSub[parentKey] || {}) };
+    delete parentSub[subKey];
+    if (Object.keys(parentSub).length === 0) {
+      delete newSub[parentKey];
+    } else {
+      newSub[parentKey] = parentSub;
+    }
+    setSubStatuses(newSub);
+    setExpandedKKSub(subKey); // сразу раскрываем выбор
+    message.info('Выбор сброшен — выберите новый статус');
+  };
 
   const handleSubStatusChange = (parentKey: string, subKey: string, status: SubStatus) => {
     const parentSub = subStatuses[parentKey] || {};
@@ -79,7 +106,6 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     });
     setExpandedKKSub(null);
   };
-
 
   const total = currentSubActivities.reduce((sum, sa) => {
     const status = statuses[sa.key];
@@ -98,7 +124,6 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     return sum;
   }, 0);
 
-
   const hasDecision = Object.entries(statuses).some(([key, s]) => {
     if (s === 'agreed' || s === 'refused') return true;
     if (s === 'connected') {
@@ -108,13 +133,11 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     return false;
   });
 
-
   const handleSave = () => {
     if (!hasDecision) {
       message.warning('Выберите хотя бы один статус (Согласен или Отказ)');
       return;
     }
-
 
     const details = currentSubActivities
       .filter((sa) => statuses[sa.key] && (statuses[sa.key] !== 'connected' || sa.connectedRate))
@@ -125,7 +148,6 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
           rate: sa.rate,
           amount: 0,
         };
-
 
         if (sa.subOffers && sa.subOffers.length > 0 && statuses[sa.key] === 'agreed') {
           const subSt = subStatuses[sa.key] || {};
@@ -144,10 +166,8 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
           detail.amount = sa.connectedRate;
         }
 
-
         return detail;
       });
-
 
     const newRecord: MeetingRecord = {
       id: Date.now().toString(),
@@ -163,21 +183,17 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
       address: address.trim() || undefined,
     };
 
-
     onSaveRecord(newRecord);
     message.success(`✅ Встреча ${meetingId || 'без ID'} сохранена!`);
     onBack();
   };
 
-
-  // Цвет карточки в зависимости от статуса
   const getCardColor = (status: SubStatus) => {
-    if (status === 'agreed') return '#1a3a2a'; // зелёный фон
-    if (status === 'refused') return '#3a1a1a'; // красный фон
-    if (status === 'connected') return '#2a1a3a'; // фиолетовый фон
-    return '#1e1e3a'; // обычный
+    if (status === 'agreed') return '#1a3a2a';
+    if (status === 'refused') return '#3a1a1a';
+    if (status === 'connected') return '#2a1a3a';
+    return '#1e1e3a';
   };
-
 
   const getBorderColor = (status: SubStatus) => {
     if (status === 'agreed') return '#52c41a';
@@ -186,7 +202,6 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     return 'transparent';
   };
 
-
   const getStatusLabel = (status: SubStatus) => {
     if (status === 'agreed') return '✓ Согласен';
     if (status === 'refused') return '✗ Отказ';
@@ -194,14 +209,11 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     return null;
   };
 
-
   const renderSubOffers = (parentSa: SubActivity) => {
     if (!parentSa.subOffers || parentSa.subOffers.length === 0) return null;
     if (!expandedKK[parentSa.key]) return null;
 
-
     const parentSubSt = subStatuses[parentSa.key] || {};
-
 
     return (
       <div style={{ marginTop: 10, paddingLeft: 8, borderLeft: `2px solid ${activity.color}` }}>
@@ -212,18 +224,25 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
           const subStatus = parentSubSt[sub.key] || null;
           const isExpanded = expandedKKSub === sub.key;
 
-
           return (
             <div
               key={sub.key}
-              onClick={() => !subStatus && setExpandedKKSub(isExpanded ? null : sub.key)}
+              onClick={() => {
+                if (subStatus) {
+                  // Если статус выбран — сбрасываем
+                  handleResetSubStatus(parentSa.key, sub.key);
+                } else {
+                  // Если не выбран — раскрываем выбор
+                  setExpandedKKSub(isExpanded ? null : sub.key);
+                }
+              }}
               style={{
                 background: getCardColor(subStatus),
                 border: `1px solid ${getBorderColor(subStatus)}`,
                 borderRadius: 8,
                 padding: 10,
                 marginBottom: 6,
-                cursor: subStatus ? 'default' : 'pointer',
+                cursor: 'pointer',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -235,15 +254,18 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
                 </Tag>
               </div>
 
-
               {subStatus && (
-                <div style={{ marginTop: 6 }}>
-                  <Text style={{ color: subStatus === 'agreed' ? '#52c41a' : subStatus === 'refused' ? '#ef4444' : '#8b5cf6', fontSize: 12 }}>
+                <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <Text style={{
+                    color: subStatus === 'agreed' ? '#52c41a' : subStatus === 'refused' ? '#ef4444' : '#8b5cf6',
+                    fontSize: 12, fontWeight: 'bold',
+                  }}>
                     {getStatusLabel(subStatus)}
                   </Text>
+                  <ReloadOutlined style={{ color: '#a0a0b0', fontSize: 10 }} />
+                  <Text style={{ color: '#a0a0b0', fontSize: 10 }}>сбросить</Text>
                 </div>
               )}
-
 
               {isExpanded && !subStatus && (
                 <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>
@@ -280,7 +302,6 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
     );
   };
 
-
   return (
     <div style={{ padding: 12, maxWidth: 480, margin: '0 auto', paddingBottom: 80 }}>
       <Button
@@ -290,7 +311,6 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
       >
         ← Назад
       </Button>
-
 
       {/* Единая карточка */}
       <Card style={{ background: '#1e1e3a', border: 'none', marginBottom: 12 }} bodyStyle={{ padding: 12 }}>
@@ -303,7 +323,6 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
             <Text style={{ color: '#a0a0b0', fontSize: 10 }}>{activity.description}</Text>
           </div>
         </div>
-
 
         {activity.clientType === 'phys' && activity.categories && (
           <div style={{ marginBottom: 8 }}>
@@ -321,7 +340,6 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
             />
           </div>
         )}
-
 
         {/* Поля ID и адреса */}
         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -352,7 +370,6 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
         </div>
       </Card>
 
-
       {/* Заголовок под-активностей */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <Text style={{ color: '#fff', fontSize: 13, fontWeight: 'bold' }}>Под-активности</Text>
@@ -363,24 +380,30 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
         )}
       </div>
 
-
       {/* Список под-активностей */}
       {currentSubActivities.map((sa) => {
         const currentStatus = statuses[sa.key] || null;
         const hasSubOffers = sa.subOffers && sa.subOffers.length > 0;
         const isExpanded = expandedOffer === sa.key;
 
-
         return (
           <div key={sa.key} style={{ marginBottom: 6 }}>
             <div
-              onClick={() => !currentStatus && setExpandedOffer(isExpanded ? null : sa.key)}
+              onClick={() => {
+                if (currentStatus) {
+                  // Если статус выбран — сбрасываем
+                  handleResetStatus(sa.key);
+                } else {
+                  // Если не выбран — раскрываем выбор
+                  setExpandedOffer(isExpanded ? null : sa.key);
+                }
+              }}
               style={{
                 background: getCardColor(currentStatus),
                 border: `1px solid ${getBorderColor(currentStatus)}`,
                 borderRadius: 8,
                 padding: 10,
-                cursor: currentStatus ? 'default' : 'pointer',
+                cursor: 'pointer',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -395,19 +418,19 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
                 )}
               </div>
 
-
-              {/* Если статус выбран — показываем его */}
+              {/* Если статус выбран — показываем его + подсказку сброса */}
               {currentStatus && (
-                <div style={{ marginTop: 6 }}>
+                <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6 }}>
                   <Text style={{
                     color: currentStatus === 'agreed' ? '#52c41a' : currentStatus === 'refused' ? '#ef4444' : '#8b5cf6',
                     fontSize: 12, fontWeight: 'bold',
                   }}>
                     {getStatusLabel(currentStatus)}
                   </Text>
+                  <ReloadOutlined style={{ color: '#a0a0b0', fontSize: 10 }} />
+                  <Text style={{ color: '#a0a0b0', fontSize: 10 }}>нажмите, чтобы сбросить</Text>
                 </div>
               )}
-
 
               {/* Если раскрыто и статус не выбран — показываем кнопки */}
               {isExpanded && !currentStatus && (
@@ -437,12 +460,10 @@ export default function ActivityScreen({ activity, onSaveRecord, onBack }: Activ
               )}
             </div>
 
-
             {hasSubOffers && renderSubOffers(sa)}
           </div>
         );
       })}
-
 
       <Button
         type="primary"

@@ -5,7 +5,7 @@ import { Activity, MeetingRecord, DailyPlan, Screen } from './types';
 import { loadRecords, loadPlan, getTodayKey } from './utils/storage';
 import {
   fetchTodayPlan,
-  apiSavePlan,
+  apiSavePlan, 
   fetchRecords,
   apiSaveRecord,
   apiClearAll,
@@ -19,6 +19,7 @@ import HistoryScreen from './components/HistoryScreen';
 import LoginScreen from './components/LoginScreen';
 import LeaderScreen from './components/LeaderScreen';
 import AdminScreen from './components/AdminScreen';
+import RepresentativeReport from './components/RepresentativeReport';
 
 function App() {
   const [screen, setScreen] = useState<Screen>('home');
@@ -29,11 +30,34 @@ function App() {
   const [showStartScreen, setShowStartScreen] = useState(true);
   const [loading, setLoading] = useState(false);
 
+  // Состояние для отчёта по представителю (через hash)
+  const [reportRepId, setReportRepId] = useState<number | null>(null);
+
   const [currentUser, setCurrentUser] = useState<any>(() => {
     const saved = localStorage.getItem('user');
     return saved ? JSON.parse(saved) : null;
   });
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
+
+  // Отслеживание изменения hash для навигации к отчёту
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash;
+      if (hash.startsWith('#report/')) {
+        const id = Number(hash.replace('#report/', ''));
+        if (!isNaN(id)) {
+          setReportRepId(id);
+        }
+      } else {
+        setReportRepId(null);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    handleHashChange(); // Проверяем hash при монтировании
+
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
 
   useEffect(() => {
     if (!token || !currentUser) return;
@@ -70,15 +94,12 @@ function App() {
 
         // Маршрутизация по ролям
         if (currentUser.role_id === 1) {
-          // Админ → сразу в админку
           setShowStartScreen(false);
           setScreen('admin');
         } else if (currentUser.role_id === 2) {
-          // Руководитель → на главную
           setShowStartScreen(false);
           setScreen('home');
         } else {
-          // Представитель → стартовая или главная
           setShowStartScreen(serverPlan === null);
         }
       } catch (err) {
@@ -100,6 +121,7 @@ function App() {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    window.location.hash = '';
     setToken(null);
     setCurrentUser(null);
     setRecords([]);
@@ -108,6 +130,7 @@ function App() {
     setScreen('home');
     setCurrentTab('home');
     setCurrentActivity(null);
+    setReportRepId(null);
   };
 
   const handleActivityClick = (activity: Activity) => {
@@ -161,6 +184,12 @@ function App() {
     setCurrentActivity(null);
   };
 
+  // Возврат из отчёта к списку команды
+  const handleBackFromReport = () => {
+    window.location.hash = '';
+    setReportRepId(null);
+  };
+
   if (!token || !currentUser) {
     return (
       <div style={{ minHeight: '100vh', background: '#0f0f23' }}>
@@ -209,7 +238,11 @@ function App() {
 
       {currentUser.role_id === 2 && (
         <Button
-          onClick={() => setScreen('leader')}
+          onClick={() => {
+            window.location.hash = '';
+            setReportRepId(null);
+            setScreen('leader');
+          }}
           style={{ ...arrowBtnStyle, padding: '0 0 0 12px', color: '#8b5cf6' }}
         >
           👥 Команда
@@ -256,7 +289,24 @@ function App() {
     );
   }
 
+  // Экран руководителя: проверяем, открыт ли отчёт по представителю
   if (screen === 'leader') {
+    if (reportRepId !== null) {
+      // Показываем отчёт по конкретному представителю
+      return (
+        <div style={{ minHeight: '100vh', background: '#0f0f23', position: 'relative' }}>
+          <NavArrows />
+          <div style={{ paddingTop: 50 }}>
+            <RepresentativeReport
+              repId={reportRepId}
+              onBack={handleBackFromReport}
+            />
+          </div>
+        </div>
+      );
+    }
+
+    // Иначе показываем панель руководителя
     return (
       <div style={{ minHeight: '100vh', background: '#0f0f23', position: 'relative' }}>
         <NavArrows />

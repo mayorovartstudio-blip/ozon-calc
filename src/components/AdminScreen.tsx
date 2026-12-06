@@ -24,6 +24,7 @@ import {
   LockOutlined,
   UnlockOutlined,
   CopyOutlined,
+  CalculatorOutlined,
 } from '@ant-design/icons';
 import type { ColumnsType } from 'antd/es/table';
 
@@ -61,6 +62,37 @@ interface KpiItem {
   is_active: boolean;
 }
 
+interface KpiCoefficient {
+  id: number;
+  cr_code: string;
+  cr_name: string;
+  sub_activity_key: string;
+  threshold: number;
+  coefficient: number;
+  min_transaction: number | null;
+  maturity_days: number | null;
+  is_active: boolean;
+}
+
+interface LeaderKpi {
+  id: number;
+  cr_code: string;
+  cr_name: string;
+  sub_activity_key: string;
+  min_threshold: number;
+  coefficient: number;
+  is_active: boolean;
+}
+
+interface QualityCoefficient {
+  id: number;
+  metric_type: string;
+  min_value: number;
+  max_value: number | null;
+  coefficient: number;
+  is_active: boolean;
+}
+
 interface AdminScreenProps {
   onBack: () => void;
 }
@@ -70,6 +102,11 @@ export default function AdminScreen({ onBack }: AdminScreenProps) {
   const [groups, setGroups] = useState<AdminGroup[]>([]);
   const [kpi, setKpi] = useState<KpiItem[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Коэффициенты
+  const [kpiCoefficients, setKpiCoefficients] = useState<KpiCoefficient[]>([]);
+  const [leaderKpi, setLeaderKpi] = useState<LeaderKpi[]>([]);
+  const [qualityCoefficients, setQualityCoefficients] = useState<QualityCoefficient[]>([]);
 
   // Регистрация
   const [inviteEmail, setInviteEmail] = useState('');
@@ -90,19 +127,24 @@ export default function AdminScreen({ onBack }: AdminScreenProps) {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [usersRes, groupsRes, kpiRes] = await Promise.all([
+      const [usersRes, groupsRes, kpiRes, coeffRes] = await Promise.all([
         fetch(`${API_URL}/admin/users`, { headers: authHeaders() }),
         fetch(`${API_URL}/admin/groups`, { headers: authHeaders() }),
         fetch(`${API_URL}/admin/kpi`, { headers: authHeaders() }),
+        fetch(`${API_URL}/admin/coefficients`, { headers: authHeaders() }),
       ]);
-      const [usersData, groupsData, kpiData] = await Promise.all([
+      const [usersData, groupsData, kpiData, coeffData] = await Promise.all([
         usersRes.json(),
         groupsRes.json(),
         kpiRes.json(),
+        coeffRes.json(),
       ]);
       setUsers(usersData.users || []);
       setGroups(groupsData.groups || []);
       setKpi(kpiData.kpi || []);
+      setKpiCoefficients(coeffData.kpi || []);
+      setLeaderKpi(coeffData.leader || []);
+      setQualityCoefficients(coeffData.quality || []);
     } catch (err) {
       console.error('Ошибка загрузки:', err);
       message.error('Не удалось загрузить данные');
@@ -227,6 +269,71 @@ export default function AdminScreen({ onBack }: AdminScreenProps) {
       });
       message.success('KPI обновлён');
       setEditingKpi(null);
+      loadData();
+    } catch {
+      message.error('Ошибка');
+    }
+  };
+
+  // === КОЭФФИЦИЕНТЫ ===
+  const [editingKpiCoeff, setEditingKpiCoeff] = useState<KpiCoefficient | null>(null);
+  const [editingLeaderKpi, setEditingLeaderKpi] = useState<LeaderKpi | null>(null);
+  const [editingQuality, setEditingQuality] = useState<QualityCoefficient | null>(null);
+
+  const saveKpiCoefficient = async () => {
+    if (!editingKpiCoeff) return;
+    try {
+      await fetch(`${API_URL}/admin/coefficients/kpi/${editingKpiCoeff.id}`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          threshold: editingKpiCoeff.threshold,
+          coefficient: editingKpiCoeff.coefficient,
+          min_transaction: editingKpiCoeff.min_transaction,
+          maturity_days: editingKpiCoeff.maturity_days,
+        }),
+      });
+      message.success('KPI коэффициент обновлён');
+      setEditingKpiCoeff(null);
+      loadData();
+    } catch {
+      message.error('Ошибка');
+    }
+  };
+
+  const saveLeaderKpi = async () => {
+    if (!editingLeaderKpi) return;
+    try {
+      await fetch(`${API_URL}/admin/coefficients/leader/${editingLeaderKpi.id}`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          min_threshold: editingLeaderKpi.min_threshold,
+          coefficient: editingLeaderKpi.coefficient,
+        }),
+      });
+      message.success('Коэффициент руководителя обновлён');
+      setEditingLeaderKpi(null);
+      loadData();
+    } catch {
+      message.error('Ошибка');
+    }
+  };
+
+  const saveQualityCoefficient = async () => {
+    if (!editingQuality) return;
+    try {
+      await fetch(`${API_URL}/admin/coefficients/quality/${editingQuality.id}`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          min_value: editingQuality.min_value,
+          max_value: editingQuality.max_value,
+          coefficient: editingQuality.coefficient,
+        }),
+      });
+      message.success('Коэффициент качества обновлён');
+      setEditingQuality(null);
       loadData();
     } catch {
       message.error('Ошибка');
@@ -513,6 +620,222 @@ export default function AdminScreen({ onBack }: AdminScreenProps) {
                       </Card>
                     );
                   })}
+                </Card>
+              ),
+            },
+            {
+              key: 'coefficients',
+              label: <span style={{ color: '#fff' }}><CalculatorOutlined /> Коэффициенты</span>,
+              children: (
+                <Card style={{ background: '#1e1e3a', border: '1px solid #3a3a5a' }}>
+                  {/* === ИНДИВИДУАЛЬНЫЕ KPI === */}
+                  <Title level={5} style={{ color: '#fff' }}>
+                    📊 Индивидуальные KPI (CR показатели)
+                    <Tag color="blue" style={{ marginLeft: 12 }}>{kpiCoefficients.length} показателей</Tag>
+                  </Title>
+                  {kpiCoefficients.map((item) => {
+                    const current = editingKpiCoeff && editingKpiCoeff.id === item.id ? editingKpiCoeff : item;
+                    return (
+                      <Card
+                        key={item.id}
+                        style={{
+                          background: '#0f0f23',
+                          border: editingKpiCoeff?.id === item.id ? '1px solid #3b82f6' : '1px solid #3a3a5a',
+                          marginBottom: 8,
+                        }}
+                        bodyStyle={{ padding: '12px 16px' }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                          <Text strong style={{ color: '#fff', fontSize: 14 }}>
+                            {item.cr_code} — {item.cr_name}
+                          </Text>
+                          <Tag color="blue">{item.sub_activity_key}</Tag>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 8 }}>
+                          <div>
+                            <Text style={{ color: '#a0a0b0', fontSize: 11 }}>Порог (%)</Text>
+                            <Input
+                              type="number"
+                              value={current.threshold}
+                              onChange={(e) => setEditingKpiCoeff({ ...current, threshold: Number(e.target.value) })}
+                              style={{ marginTop: 4 }}
+                            />
+                          </div>
+                          <div>
+                            <Text style={{ color: '#a0a0b0', fontSize: 11 }}>Коэффициент</Text>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              value={current.coefficient}
+                              onChange={(e) => setEditingKpiCoeff({ ...current, coefficient: Number(e.target.value) })}
+                              style={{ marginTop: 4 }}
+                            />
+                          </div>
+                          <div>
+                            <Text style={{ color: '#a0a0b0', fontSize: 11 }}>Мин. транзакция (₽)</Text>
+                            <Input
+                              type="number"
+                              value={current.min_transaction ?? ''}
+                              onChange={(e) => setEditingKpiCoeff({ ...current, min_transaction: e.target.value ? Number(e.target.value) : null })}
+                              style={{ marginTop: 4 }}
+                            />
+                          </div>
+                          <div>
+                            <Text style={{ color: '#a0a0b0', fontSize: 11 }}>Срок вызревания (дн)</Text>
+                            <Input
+                              type="number"
+                              value={current.maturity_days ?? ''}
+                              onChange={(e) => setEditingKpiCoeff({ ...current, maturity_days: e.target.value ? Number(e.target.value) : null })}
+                              style={{ marginTop: 4 }}
+                            />
+                          </div>
+                        </div>
+                        {editingKpiCoeff?.id === item.id && (
+                          <Button
+                            type="primary"
+                            size="small"
+                            style={{ marginTop: 8 }}
+                            onClick={saveKpiCoefficient}
+                          >
+                            Сохранить
+                          </Button>
+                        )}
+                      </Card>
+                    );
+                  })}
+
+                  {/* === КОЭФФИЦИЕНТЫ РУКОВОДИТЕЛЯ === */}
+                  <Title level={5} style={{ color: '#fff', marginTop: 24 }}>
+                    👔 Коэффициенты руководителя
+                    <Tag color="purple" style={{ marginLeft: 12 }}>{leaderKpi.length} показателей</Tag>
+                  </Title>
+                  {leaderKpi.map((item) => {
+                    const current = editingLeaderKpi && editingLeaderKpi.id === item.id ? editingLeaderKpi : item;
+                    return (
+                      <Card
+                        key={item.id}
+                        style={{
+                          background: '#0f0f23',
+                          border: editingLeaderKpi?.id === item.id ? '1px solid #8b5cf6' : '1px solid #3a3a5a',
+                          marginBottom: 8,
+                        }}
+                        bodyStyle={{ padding: '12px 16px' }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                          <Text strong style={{ color: '#fff', fontSize: 14 }}>
+                            {item.cr_code} — {item.cr_name}
+                          </Text>
+                          <Tag color="purple">{item.sub_activity_key}</Tag>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                          <div>
+                            <Text style={{ color: '#a0a0b0', fontSize: 11 }}>Мин. порог (%)</Text>
+                            <Input
+                              type="number"
+                              value={current.min_threshold}
+                              onChange={(e) => setEditingLeaderKpi({ ...current, min_threshold: Number(e.target.value) })}
+                              style={{ marginTop: 4 }}
+                            />
+                          </div>
+                          <div>
+                            <Text style={{ color: '#a0a0b0', fontSize: 11 }}>Коэффициент</Text>
+                            <Input
+                              type="number"
+                              step="0.01"
+                              value={current.coefficient}
+                              onChange={(e) => setEditingLeaderKpi({ ...current, coefficient: Number(e.target.value) })}
+                              style={{ marginTop: 4 }}
+                            />
+                          </div>
+                        </div>
+                        {editingLeaderKpi?.id === item.id && (
+                          <Button
+                            type="primary"
+                            size="small"
+                            style={{ marginTop: 8 }}
+                            onClick={saveLeaderKpi}
+                          >
+                            Сохранить
+                          </Button>
+                        )}
+                      </Card>
+                    );
+                  })}
+
+                  {/* === КОЭФФИЦИЕНТЫ КАЧЕСТВА (ОТКЛЮЧЕНЫ) === */}
+                  {qualityCoefficients.filter(q => q.is_active).length === 0 && (
+                    <>
+                      <Title level={5} style={{ color: '#fff', marginTop: 24 }}>
+                        📞 Коэффициенты качества
+                        <Tag color="orange" style={{ marginLeft: 12 }}>Отключено</Tag>
+                      </Title>
+                      <Card style={{ background: '#0f0f23', border: '1px solid #3a3a5a', marginBottom: 8 }} bodyStyle={{ padding: '12px 16px' }}>
+                        <Text style={{ color: '#a0a0b0', fontSize: 13 }}>
+                          ⚠️ Коэффициенты качества (оценка переговоров и CSAT) отключены — нет доступа к данным.
+                          В расчёт премии не включаются (коэффициент = 1.0).
+                        </Text>
+                      </Card>
+                    </>
+                  )}
+
+                  {qualityCoefficients.filter(q => q.is_active).length > 0 && (
+                    <>
+                      <Title level={5} style={{ color: '#fff', marginTop: 24 }}>
+                        📞 Коэффициенты качества
+                      </Title>
+                      {qualityCoefficients.filter(q => q.is_active).map((item) => {
+                        const current = editingQuality && editingQuality.id === item.id ? editingQuality : item;
+                        return (
+                          <Card
+                            key={item.id}
+                            style={{
+                              background: '#0f0f23',
+                              border: editingQuality?.id === item.id ? '1px solid #10b981' : '1px solid #3a3a5a',
+                              marginBottom: 8,
+                            }}
+                            bodyStyle={{ padding: '12px 16px' }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                              <Text strong style={{ color: '#fff', fontSize: 14 }}>
+                                {item.metric_type === 'call_quality' ? '📞 Оценка переговоров' : '⭐ CSAT рейтинг'}
+                              </Text>
+                              <Tag color="green">{item.coefficient}</Tag>
+                            </div>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                              <div>
+                                <Text style={{ color: '#a0a0b0', fontSize: 11 }}>От (%)</Text>
+                                <Input
+                                  type="number"
+                                  value={current.min_value}
+                                  onChange={(e) => setEditingQuality({ ...current, min_value: Number(e.target.value) })}
+                                  style={{ marginTop: 4 }}
+                                />
+                              </div>
+                              <div>
+                                <Text style={{ color: '#a0a0b0', fontSize: 11 }}>До (%)</Text>
+                                <Input
+                                  type="number"
+                                  value={current.max_value ?? ''}
+                                  onChange={(e) => setEditingQuality({ ...current, max_value: e.target.value ? Number(e.target.value) : null })}
+                                  style={{ marginTop: 4 }}
+                                />
+                              </div>
+                            </div>
+                            {editingQuality?.id === item.id && (
+                              <Button
+                                type="primary"
+                                size="small"
+                                style={{ marginTop: 8 }}
+                                onClick={saveQualityCoefficient}
+                              >
+                                Сохранить
+                              </Button>
+                            )}
+                          </Card>
+                        );
+                      })}
+                    </>
+                  )}
                 </Card>
               ),
             },

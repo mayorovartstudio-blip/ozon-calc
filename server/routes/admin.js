@@ -184,6 +184,165 @@ router.patch('/kpi/:id', async (req, res) => {
 });
 
 // ============================================
+// КОЭФФИЦИЕНТЫ KPI (CR показатели)
+// ============================================
+
+// Получить все коэффициенты (индивидуальные + руководителя + качества)
+router.get('/coefficients', async (req, res) => {
+  try {
+    const [kpiRes, leaderRes, qualityRes] = await Promise.all([
+      pool.query(`SELECT * FROM kpi_coefficients ORDER BY cr_code`),
+      pool.query(`SELECT * FROM leader_kpi_thresholds ORDER BY cr_code`),
+      pool.query(`SELECT * FROM quality_coefficients ORDER BY metric_type, min_value DESC`),
+    ]);
+    res.json({
+      success: true,
+      kpi: kpiRes.rows,
+      leader: leaderRes.rows,
+      quality: qualityRes.rows,
+    });
+  } catch (err) {
+    console.error('❌ GET /admin/coefficients:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Обновить индивидуальный KPI
+router.patch('/coefficients/kpi/:id', async (req, res) => {
+  try {
+    const { threshold, coefficient, min_transaction, maturity_days } = req.body;
+    await pool.query(
+      `UPDATE kpi_coefficients SET
+         threshold = COALESCE($1, threshold),
+         coefficient = COALESCE($2, coefficient),
+         min_transaction = COALESCE($3, min_transaction),
+         maturity_days = COALESCE($4, maturity_days),
+         updated_at = NOW()
+       WHERE id = $5`,
+      [threshold ?? null, coefficient ?? null, min_transaction ?? null, maturity_days ?? null, req.params.id]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error('❌ PATCH /admin/coefficients/kpi/:id:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Обновить коэффициент руководителя
+router.patch('/coefficients/leader/:id', async (req, res) => {
+  try {
+    const { min_threshold, coefficient } = req.body;
+    await pool.query(
+      `UPDATE leader_kpi_thresholds SET
+         min_threshold = COALESCE($1, min_threshold),
+         coefficient = COALESCE($2, coefficient),
+         updated_at = NOW()
+       WHERE id = $3`,
+      [min_threshold ?? null, coefficient ?? null, req.params.id]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error('❌ PATCH /admin/coefficients/leader/:id:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Обновить коэффициент качества
+router.patch('/coefficients/quality/:id', async (req, res) => {
+  try {
+    const { min_value, max_value, coefficient } = req.body;
+    await pool.query(
+      `UPDATE quality_coefficients SET
+         min_value = COALESCE($1, min_value),
+         max_value = COALESCE($2, max_value),
+         coefficient = COALESCE($3, coefficient),
+         updated_at = NOW()
+       WHERE id = $4`,
+      [min_value ?? null, max_value ?? null, coefficient ?? null, req.params.id]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error('❌ PATCH /admin/coefficients/quality/:id:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================
+// КАЛЬКУЛЯТОР: под-активности и ставки
+// ============================================
+
+// Получить весь калькулятор (для админки)
+router.get('/calculator', async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT id, activity_key, sub_key, name, rate, connected_rate,
+              category, parent_key, is_active, sort_order
+       FROM sub_activity_rates
+       ORDER BY activity_key, category, parent_key NULLS FIRST, sort_order`
+    );
+    res.json({ success: true, rates: result.rows });
+  } catch (err) {
+    console.error('❌ GET /admin/calculator:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Обновить ставку / параметры под-активности
+router.patch('/calculator/:id', async (req, res) => {
+  try {
+    const { rate, connected_rate, name, is_active } = req.body;
+    await pool.query(
+      `UPDATE sub_activity_rates SET
+         rate = COALESCE($1, rate),
+         connected_rate = COALESCE($2, connected_rate),
+         name = COALESCE($3, name),
+         is_active = COALESCE($4, is_active)
+       WHERE id = $5`,
+      [rate ?? null, connected_rate ?? null, name ?? null, is_active ?? null, req.params.id]
+    );
+    res.json({ success: true });
+  } catch (err) {
+    console.error('❌ PATCH /admin/calculator/:id:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Добавить новую под-активность
+router.post('/calculator', async (req, res) => {
+  try {
+    const { activity_key, sub_key, name, rate, connected_rate, category, parent_key } = req.body;
+    if (!activity_key || !sub_key || !name) {
+      return res.status(400).json({ error: 'Заполните activity_key, sub_key, name' });
+    }
+    const result = await pool.query(
+      `INSERT INTO sub_activity_rates
+         (activity_key, sub_key, name, rate, connected_rate, category, parent_key, sort_order)
+       VALUES ($1, $2, $3, $4, $5, $6, $7,
+               COALESCE((SELECT MAX(sort_order) + 1 FROM sub_activity_rates
+                         WHERE activity_key = $1 AND category = $6), 1))
+       RETURNING id`,
+      [activity_key, sub_key, name, rate ?? 0, connected_rate ?? null,
+       category ?? 'all', parent_key ?? null]
+    );
+    res.json({ success: true, id: result.rows[0].id });
+  } catch (err) {
+    console.error('❌ POST /admin/calculator:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Удалить под-активность
+router.delete('/calculator/:id', async (req, res) => {
+  try {
+    await pool.query('DELETE FROM sub_activity_rates WHERE id = $1', [req.params.id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error('❌ DELETE /admin/calculator/:id:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ============================================
 // РЕГИСТРАЦИЯ ПОЛЬЗОВАТЕЛЯ (пароль показывается на экране)
 // TODO: добавить отправку на email через nodemailer
 // ============================================
